@@ -19,12 +19,13 @@
 
     {# ------------------------------------------------ Link to send guests #}
     <section class="host-section auth-card share-card">
-        <h2 class="section-title">Send this link to everyone</h2>
-        <p class="field-hint">Anyone with it can ask for songs. There's nothing to sign up for.</p>
-        <div class="share-row">
-            <input type="text" id="guestLink" value="{{ guestLink }}" readonly aria-label="Link for guests">
-            <button type="button" class="small-button copy-text" data-target="guestLink">Copy link</button>
-        </div>
+        <h2 class="section-title">Send this to everyone</h2>
+        <p class="field-hint">Change the wording if you like, then copy it into a text or the family group chat.
+            Anyone with the link can ask for songs, with nothing to sign up for.</p>
+        <textarea id="inviteMessage" rows="5" aria-label="Message for guests">Merry Christmas! 🎄 We're putting together the playlist for the {{ config.PARTY_NAME }}. Pop in the songs you'd like to hear here:
+{{ guestLink }}
+Ask for as many as you like. See you there! 🎶</textarea>
+        <button type="button" class="small-button copy-text" data-target="inviteMessage">Copy message</button>
     </section>
 
     {# ------------------------------------------------ The list #}
