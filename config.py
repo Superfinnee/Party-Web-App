@@ -1,4 +1,3 @@
-import logging
 import os
 from dotenv import load_dotenv
 
@@ -7,39 +6,23 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def intFromEnv(name, default):
-    """Read a whole number from .env, falling back to the default if it's missing or not a number."""
-    raw = os.environ.get(name, '').strip()
-    if not raw:
-        return default
-    try:
-        return int(raw)
-    except ValueError:
-        logging.getLogger(__name__).warning("%s=%r in .env isn't a number, using %s instead",
-                                            name, raw, default)
-        return default
-
-
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key')
-    SECURITY_PASSWORD_SALT = os.environ.get('SECURITY_PASSWORD_SALT', 'default-salt')
-    DATABASE = os.environ.get('DATABASE', 'party.db')
+    DATABASE = os.environ.get('DATABASE', 'christmas.db')
 
-    # The host logs in on the same page as guests, using this email and password.
-    # HOST_EMAIL falls back to the Gmail address the invites are sent from.
-    HOST_EMAIL = (os.environ.get('HOST_EMAIL') or os.environ.get('MAIL_USERNAME') or '').strip().lower()
+    PARTY_NAME = os.environ.get('PARTY_NAME', 'Piccoli Christmas Party')
+
+    # The password for the host page, where the song list and Spotify button are.
+    # HOST_LOGIN is the old name for it.
     HOST_PASSWORD = os.environ.get('HOST_PASSWORD') or os.environ.get('HOST_LOGIN')
 
-    PARTY_NAME = os.environ.get('PARTY_NAME', 'Piccoli Party')
-    PARTY_ADDRESS = os.environ.get('PARTY_ADDRESS', '46b Flinders Ave, St Ives')
-    PARTY_TIME = os.environ.get('PARTY_TIME', '5PM')
-
-    MAIL_SERVER = os.environ.get('MAIL_SERVER', 'smtp.gmail.com')
-    MAIL_PORT = intFromEnv('MAIL_PORT', 587)
-    MAIL_USE_TLS = os.environ.get('MAIL_USE_TLS', 'true').lower() == 'true'
-    MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
-    MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
-    MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER')
+    # Spotify (optional, but needed for the search suggestions and the
+    # "Add all to Spotify" button). Make an app at developer.spotify.com and add
+    # the redirect URI shown on the host page.
+    SPOTIFY_CLIENT_ID = os.environ.get('SPOTIFY_CLIENT_ID', '')
+    SPOTIFY_CLIENT_SECRET = os.environ.get('SPOTIFY_CLIENT_SECRET', '')
+    # Only needed if the address the app works out for itself is wrong
+    SPOTIFY_REDIRECT_URI = os.environ.get('SPOTIFY_REDIRECT_URI', '')
 
     # Auto deploy from GitHub (the /git_pull route). Only needed on PythonAnywhere;
     # leave WEBHOOK_SECRET out of your local .env and the route stays switched off.

@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+
+{% block title %}Song requests · {{ config.PARTY_NAME }}{% endblock %}
+
+{% block buttons %}{% endblock %}
+
+{% block body %}
+
+<div class="guest-page">
+
+    <header class="page-intro">
+        <p class="eyebrow">{{ config.PARTY_NAME }}</p>
+        <h1>Song requests 🎄🎶</h1>
+        <p class="field-hint">What should we play? Ask for as many songs as you like.</p>
+    </header>
+
+    {# ------------------------------------------------ Ask for songs #}
+    <form method="POST" action="{{ url_for('home') }}" class="auth-card song-form"
+          {% if spotifySearch %}data-search="{{ url_for('searchSongs') }}"{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="auth-field">
+            <label for="name">Your name <span class="optional">(optional)</span></label>
+            <input type="text" id="name" name="name" maxlength="60" value="{{ name }}" autocomplete="name">
+        </div>
+
+        <p class="field-label">Songs</p>
+        {% if spotifySearch %}
+        <p class="field-hint">Start typing and pick the song from Spotify, or just type it in yourself.</p>
+        {% endif %}
+        <div class="song-rows">
+            {% for title, artist, uri in songRows %}
+            <div class="song-row">
+                <div class="song-title-box">
+                    <input type="text" name="title" maxlength="150" value="{{ title }}"
+                           placeholder="Song title" aria-label="Song title" autocomplete="off">
+                    <ul class="suggestions" role="listbox" hidden></ul>
+                </div>
+                <input type="text" name="artist" maxlength="150" value="{{ artist }}"
+                       placeholder="Artist" aria-label="Artist" autocomplete="off">
+                <input type="hidden" name="uri" value="{{ uri }}">
+                <button type="button" class="remove-row" aria-label="Remove this song"
+                        {% if loop.length == 1 %}hidden{% endif %}>×</button>
+            </div>
+            {% endfor %}
+        </div>
+        <button type="button" class="add-button add-song">+ Add another song</button>
+        <button type="submit" class="auth-submit">Send my requests</button>
+    </form>
+
+    {# ------------------------------------------------ Their own requests #}
+    {% if mySongs %}
+    <section class="auth-card" id="mine">
+        <h2 class="section-title">Your requests</h2>
+        <ul class="song-list">
+            {% for song in mySongs %}
+            <li>
+                <span><strong>{{ song.title }}</strong>{% if song.artist %} · {{ song.artist }}{% endif %}</span>
+                <form method="POST" action="{{ url_for('removeMySong', requestID=song.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="link-button danger">Remove</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {# ------------------------------------------------ Everyone's requests #}
+    {% if songs %}
+    <section class="auth-card">
+        <h2 class="section-title">On the list so far ({{ songs|length }})</h2>
+        <p class="field-hint">Already on here? Ask for it again and it moves up the list.</p>
+        <ul class="song-list">
+            {% for song in songs %}
+            <li>
+                <span><strong>{{ song.title }}</strong>{% if song.artist %} · {{ song.artist }}{% endif %}</span>
+                {% if song.count > 1 %}<span class="count-badge">{{ song.count }} requests</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <p class="host-link"><a href="{{ url_for('hostLogin') }}">Host</a></p>
+
+</div>
+
+{% endblock %}

@@ -1,11 +1,6 @@
 import sqlite3
-import secrets
-import string
 from contextlib import contextmanager
-from flask import current_app, render_template, url_for
-from flask_mail import Mail, Message
-
-mail = Mail()
+from flask import current_app
 
 
 def getDB():
@@ -47,10 +42,6 @@ def dbConnection():
         conn.close()
 
 
-class NoFreeCodeError(Exception):
-    """Raised when a unique signup code can't be found."""
-
-
 def initDB():
     with dbConnection() as conn:
         createTables(conn)
@@ -59,184 +50,49 @@ def initDB():
 def createTables(conn):
     cursor = conn.cursor()
 
-    cursor.execute('''CREATE TABLE IF NOT EXISTS users (
+    # One row per song asked for. requestedBy is the name the guest typed, if
+    # any. spotifyURI is set when they picked the song from Spotify's
+    # suggestions, so it goes on the playlist exactly as chosen.
+    cursor.execute('''CREATE TABLE IF NOT EXISTS requests (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    fName TEXT NOT NULL,
-                    lName TEXT NOT NULL,
-                    email TEXT NOT NULL,
-                    password TEXT NOT NULL,
-                    status TEXT NOT NULL DEFAULT 'user'
-                    )''')
-
-    # One row per invitation. password and leaderID stay NULL until the
-    # first person in the group registers and becomes the leader.
-    # code is TEXT so codes starting with 0 keep their leading zero.
-    # extraSlots counts extra people the host has said yes to, but whose
-    # details the group hasn't filled in yet. groupSize already includes them.
-    cursor.execute('''CREATE TABLE IF NOT EXISTS groups (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    familyName TEXT NOT NULL,
-                    groupSize INTEGER NOT NULL,
-                    email TEXT NOT NULL,
-                    code TEXT NOT NULL UNIQUE,
-                    password TEXT,
-                    leaderID INTEGER,
-                    createdAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
-                    invitedAt TEXT,
-                    registeredAt TEXT,
-                    extraSlots INTEGER NOT NULL DEFAULT 0
-                    )''')
-
-    # removedAt is set when the host takes someone off the guest list. They
-    # aren't deleted, so the group can be told and the host can undo it.
-    cursor.execute('''CREATE TABLE IF NOT EXISTS guests (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    groupID INTEGER NOT NULL,
-                    fName TEXT NOT NULL,
-                    lName TEXT NOT NULL,
-                    isLeader BOOLEAN NOT NULL DEFAULT 0,
-                    attending BOOLEAN NOT NULL,
-                    ageGroup TEXT,
-                    dietaries TEXT,
-                    dietaryNotes TEXT,
-                    drinks TEXT,
-                    accessibility TEXT,
-                    interest TEXT,
-                    removedAt TEXT,
-                    FOREIGN KEY (groupID) REFERENCES groups(id) ON DELETE CASCADE
-                    )''')
-
-    # Updates the host posts for guests to read on the guest page
-    cursor.execute('''CREATE TABLE IF NOT EXISTS messages (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    title TEXT,
-                    body TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    artist TEXT,
+                    spotifyURI TEXT,
+                    requestedBy TEXT,
                     createdAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
                     )''')
 
-    # Song requests, up to 3 per guest. addedAt is set when the host adds the
-    # song to the playlist, which hides it from the host's to-do list.
-    cursor.execute('''CREATE TABLE IF NOT EXISTS songs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    guestID INTEGER NOT NULL,
-                    title TEXT NOT NULL,
-                    artist TEXT,
-                    createdAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
-                    addedAt TEXT,
-                    FOREIGN KEY (guestID) REFERENCES guests(id) ON DELETE CASCADE
+    # Small things the app needs to remember, like which Spotify playlist it made
+    cursor.execute('''CREATE TABLE IF NOT EXISTS settings (
+                    key TEXT PRIMARY KEY,
+                    value TEXT
                     )''')
 
-    # Everything a group sends the host, shown behind the bell on the host page.
-    #   kind:   'extraPeople' (asking to bring more people) or 'contact' (a message)
-    #   status: 'open' until the host deals with it, then 'approved' or
-    #           'declined' (extraPeople) or 'resolved' (contact)
-    # extraApproved is how many people the host said yes to, which can differ
-    # from extraRequested. hostReply is an optional note back to the group.
-    cursor.execute('''CREATE TABLE IF NOT EXISTS notifications (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    groupID INTEGER NOT NULL,
-                    kind TEXT NOT NULL,
-                    body TEXT,
-                    extraRequested INTEGER,
-                    extraApproved INTEGER,
-                    status TEXT NOT NULL DEFAULT 'open',
-                    hostReply TEXT,
-                    createdAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
-                    resolvedAt TEXT,
-                    FOREIGN KEY (groupID) REFERENCES groups(id) ON DELETE CASCADE
-                    )''')
-
-    upgradeOldDatabase(cursor)
+    copyOldSongRequests(cursor)
 
 
-def upgradeOldDatabase(cursor):
-    """Bring a database made by an earlier version of the app up to date.
-
-    CREATE TABLE IF NOT EXISTS never changes a table that's already there, so
-    newer columns are added here. Safe to run every time the app starts.
-    """
-    def columns(table):
-        return {row['name'] for row in cursor.execute(f'PRAGMA table_info({table})')}
-
-    if 'extraSlots' not in columns('groups'):
-        cursor.execute('ALTER TABLE groups ADD COLUMN extraSlots INTEGER NOT NULL DEFAULT 0')
-    if 'removedAt' not in columns('guests'):
-        cursor.execute('ALTER TABLE guests ADD COLUMN removedAt TEXT')
-
-    # Requests for more people used to be stored on the group itself. Move
-    # them into notifications, then drop the old columns.
-    if 'extraRequestNote' in columns('groups'):
-        cursor.execute('''
-            INSERT INTO notifications (groupID, kind, body, extraRequested, status, createdAt, resolvedAt)
-            SELECT id, 'extraPeople', extraRequestNote, extraRequested,
-                   CASE WHEN extraResolvedAt IS NULL THEN 'open' ELSE 'resolved' END,
-                   COALESCE(registeredAt, createdAt), extraResolvedAt
-            FROM groups
-            WHERE extraRequested IS NOT NULL OR extraRequestNote IS NOT NULL''')
-        for column in ('extraRequested', 'extraRequestNote', 'extraResolvedAt'):
-            cursor.execute(f'ALTER TABLE groups DROP COLUMN {column}')
+def copyOldSongRequests(cursor):
+    """The earlier Christmas version kept songs in a 'songs' table, linked to
+    invited groups. If there are any, copy them across once so none are lost."""
+    tables = {row['name'] for row in cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if not {'songs', 'groups'} <= tables:
+        return
+    songColumns = {row['name'] for row in cursor.execute('PRAGMA table_info(songs)')}
+    alreadyCopied = cursor.execute('SELECT 1 FROM requests LIMIT 1').fetchone()
+    if 'groupID' not in songColumns or alreadyCopied:
+        return
+    cursor.execute('''
+        INSERT INTO requests (title, artist, requestedBy, createdAt)
+        SELECT s.title, s.artist, g.familyName, s.createdAt
+        FROM songs s LEFT JOIN groups g ON g.id = s.groupID
+        ORDER BY s.id''')
 
 
-def generateGroupCode(conn, length=6, attempts=100):
-    """Return a random numeric code that no other group is using.
-
-    Gives up after `attempts` tries rather than looping forever if the codes
-    ever run out.
-    """
-    for _ in range(attempts):
-        code = ''.join(secrets.choice(string.digits) for _ in range(length))
-        exists = conn.execute('SELECT 1 FROM groups WHERE code = ?', (code,)).fetchone()
-        if not exists:
-            return code
-    raise NoFreeCodeError(f"Couldn't find an unused {length}-digit code after {attempts} tries")
+def getSetting(conn, key):
+    row = conn.execute('SELECT value FROM settings WHERE key = ?', (key,)).fetchone()
+    return row['value'] if row else None
 
 
-def sendInviteEmail(group):
-    """Email a group their invitation, signup code and registration link.
-
-    `group` is a row from the groups table. Must be called inside a request
-    so url_for can build an absolute link.
-    """
-    partyName = current_app.config['PARTY_NAME']
-    registerURL = url_for('register', code=group['code'], _external=True)
-
-    context = dict(
-        partyName=partyName,
-        familyName=group['familyName'],
-        groupSize=group['groupSize'],
-        code=group['code'],
-        registerURL=registerURL,
-    )
-
-    msg = Message(f"You're invited to the {partyName}!", recipients=[group['email']])
-    msg.body = render_template('emails/invite.txt', **context)
-    msg.html = render_template('emails/invite.html', **context)
-    mail.send(msg)
-
-
-def sendDecisionEmail(group, notification):
-    """Tell a group what the host decided about their request for more people.
-
-    `notification` is the updated row from the notifications table. Must be
-    called inside a request so url_for can build absolute links.
-    """
-    partyName = current_app.config['PARTY_NAME']
-    approved = notification['status'] == 'approved'
-    context = dict(
-        partyName=partyName,
-        familyName=group['familyName'],
-        approved=approved,
-        requested=notification['extraRequested'],
-        approvedCount=notification['extraApproved'],
-        hostReply=notification['hostReply'],
-        registered=bool(group['registeredAt']),
-        loginURL=url_for('home', _external=True),
-        registerURL=url_for('register', code=group['code'], _external=True),
-    )
-
-    subject = (f"Good news about your {partyName} invitation" if approved
-               else f"About your {partyName} invitation")
-    msg = Message(subject, recipients=[group['email']])
-    msg.body = render_template('emails/decision.txt', **context)
-    msg.html = render_template('emails/decision.html', **context)
-    mail.send(msg)
+def saveSetting(conn, key, value):
+    conn.execute('INSERT INTO settings (key, value) VALUES (?, ?) '
+                 'ON CONFLICT(key) DO UPDATE SET value = excluded.value', (key, value))

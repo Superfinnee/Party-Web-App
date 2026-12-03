@@ -1,84 +1,17 @@
-/* Dietary requirement checkboxes, shown as tappable chips */
-.field-hint {
-    margin: 0.25rem 0 0.75rem;
-    font-size: 0.9rem;
-    color: #666;
-}
-
-.check-group {
-    border: none;
-    margin: 0 0 1rem;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.check-group legend {
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    padding: 0;
-}
-
-.check-chip {
-    cursor: pointer;
-}
-
-/* Hide the native box but keep it focusable for keyboard and screen readers */
-.check-chip input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
-}
-
-.check-chip span {
-    display: inline-block;
-    padding: 0.4rem 0.9rem;
-    border: 1.5px solid #ccc;
-    border-radius: 999px;
-    background: #fff;
-    user-select: none;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
-}
-
-.check-chip:hover span {
-    border-color: #888;
-}
-
-.check-chip input:checked + span {
-    background: #6c3ce0;
-    border-color: #6c3ce0;
-    color: #fff;
-}
-
-.check-chip input:checked + span::before {
-    content: "✓ ";
-}
-
-.check-chip input:focus-visible + span {
-    outline: 2px solid #6c3ce0;
-    outline-offset: 2px;
-}
-
-/* Severe allergies, highlighted so they stand out */
-.check-chip.important span {
-    font-weight: 600;
-}
-
-.check-chip.important input:checked + span {
-    background: #d6336c;
-    border-color: #d6336c;
-}
-
 /* ------------------------------------------------------------------ Base */
 :root {
-    --purple: #6c3ce0;
-    --pink: #d6336c;
-    --ink: #2d2640;
-    --muted: #666;
-    --border: #ddd;
-    --bg: #f6f3fd;
+    --red: #b3202a;
+    --red-dark: #8c1820;
+    --red-tint: #fbeceb;
+    --green: #1d6b3d;
+    --green-dark: #134a2a;
+    --green-tint: #e6f2ea;
+    --gold-tint: #fbf3df;
+    --ink: #2b2424;
+    --muted: #6b6363;
+    --border: #ddd6cf;
+    --line: #f1e8e1;
+    --bg: #fbf6ef;
 }
 
 *, *::before, *::after {
@@ -93,8 +26,28 @@ body {
     line-height: 1.5;
 }
 
+/* A candy cane stripe along the top of every page */
+body::before {
+    content: "";
+    display: block;
+    height: 8px;
+    background: repeating-linear-gradient(-45deg, var(--red) 0 12px, #fff 12px 24px);
+}
+
 [hidden] {
     display: none !important;
+}
+
+a {
+    color: var(--red);
+}
+
+code {
+    padding: 0.1rem 0.35rem;
+    font-size: 0.9em;
+    background: var(--line);
+    border-radius: 4px;
+    word-break: break-all;
 }
 
 /* ------------------------------------------------------------------ Flash messages */
@@ -112,18 +65,24 @@ body {
 }
 
 .flash-messages .error {
-    background: #fdecef;
-    border-color: #f5b5c4;
-    color: #a1173f;
+    background: var(--red-tint);
+    border-color: #f0b9b6;
+    color: var(--red-dark);
 }
 
 .flash-messages .success {
-    background: #e8f7ee;
-    border-color: #a8dfbd;
-    color: #1d6b3d;
+    background: var(--green-tint);
+    border-color: #a8d5b7;
+    color: var(--green-dark);
 }
 
 /* ------------------------------------------------------------------ Forms and cards */
+.field-hint {
+    margin: 0.25rem 0 0.75rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
 .auth-page {
     max-width: 640px;
     margin: 2rem auto;
@@ -134,8 +93,14 @@ body {
     background: #fff;
     border-radius: 16px;
     padding: 1.75rem;
-    box-shadow: 0 2px 16px rgba(108, 60, 224, 0.08);
+    box-shadow: 0 2px 16px rgba(80, 30, 20, 0.08);
     margin-bottom: 1.25rem;
+}
+
+@media (max-width: 520px) {
+    .auth-card {
+        padding: 1.25rem;
+    }
 }
 
 .auth-title {
@@ -147,24 +112,17 @@ body {
     margin: 0 0 1.25rem;
 }
 
-fieldset.auth-field {
-    border: none;
-    padding: 0;
-}
-
 .auth-field > label,
-.auth-field > legend {
+.field-label {
     display: block;
+    margin: 0 0 0.35rem;
     font-weight: 600;
-    margin-bottom: 0.35rem;
-    padding: 0;
 }
 
-.auth-field input[type="text"],
-.auth-field input[type="email"],
-.auth-field input[type="number"],
-.auth-field input[type="password"],
-.auth-field textarea {
+.auth-field input:not([type="checkbox"]),
+.song-row input,
+.share-row input,
+.song-text textarea {
     width: 100%;
     padding: 0.65rem 0.8rem;
     font: inherit;
@@ -174,25 +132,10 @@ fieldset.auth-field {
 }
 
 .auth-field input:focus,
-.auth-field textarea:focus {
+.song-row input:focus {
     outline: none;
-    border-color: var(--purple);
-    box-shadow: 0 0 0 3px rgba(108, 60, 224, 0.15);
-}
-
-.auth-field .field-hint {
-    margin-top: 0;
-}
-
-.radio-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-}
-
-.radio-group > legend,
-.radio-group > .field-hint {
-    width: 100%;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(29, 107, 61, 0.15);
 }
 
 .show-password {
@@ -212,7 +155,7 @@ fieldset.auth-field {
     font: inherit;
     font-weight: 600;
     color: #fff;
-    background: var(--purple);
+    background: var(--red);
     border: none;
     border-radius: 999px;
     cursor: pointer;
@@ -221,7 +164,7 @@ fieldset.auth-field {
 }
 
 .auth-submit:hover {
-    background: #5a2fc4;
+    background: var(--red-dark);
 }
 
 .link-button {
@@ -229,123 +172,67 @@ fieldset.auth-field {
     border: none;
     padding: 0;
     font: inherit;
-    color: var(--purple);
+    color: var(--green);
     text-decoration: underline;
     cursor: pointer;
 }
 
-/* ------------------------------------------------------------------ Register page */
-.register-intro {
-    margin-bottom: 1.5rem;
+.link-button.danger {
+    color: var(--red);
 }
 
-.field-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 1rem;
-}
-
-@media (max-width: 520px) {
-    .field-row {
-        grid-template-columns: 1fr;
-    }
-}
-
-.guest-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-}
-
-.guest-card-header h3 {
-    margin: 0;
-}
-
-.leader-badge {
-    padding: 0.2rem 0.7rem;
-    font-size: 0.8rem;
+.small-button {
+    display: inline-block;
+    padding: 0.4rem 1rem;
+    font: inherit;
+    font-size: 0.9rem;
     font-weight: 600;
-    color: var(--purple);
-    background: #efe9fd;
+    color: #fff;
+    background: var(--green);
+    border: none;
     border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
-.leader-section {
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid #eee;
+.small-button:hover {
+    background: var(--green-dark);
 }
 
-.leader-section h4 {
-    margin: 0 0 0.25rem;
+/* "+ Add another song" */
+.add-button {
+    display: block;
+    width: 100%;
+    margin: 0.75rem 0 1.25rem;
+    padding: 0.75rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--green);
+    background: var(--green-tint);
+    border: 1.5px dashed var(--green);
+    border-radius: 12px;
+    cursor: pointer;
 }
 
-/* ------------------------------------------------------------------ Host page */
-.host-page {
-    max-width: 960px;
-    margin: 2rem auto;
-    padding: 0 1rem;
+.add-button:hover {
+    background: #d8eadf;
 }
 
+/* ------------------------------------------------------------------ Shared bits */
 .page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 1rem;
 }
 
-.host-form {
-    max-width: 480px;
-}
-
-.table-scroll {
-    overflow-x: auto;
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 2px 16px rgba(108, 60, 224, 0.08);
-}
-
-.group-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.group-table th,
-.group-table td {
-    padding: 0.75rem 1rem;
-    text-align: left;
-    border-bottom: 1px solid #f0edf7;
-    white-space: nowrap;
-}
-
-.group-table th {
-    font-size: 0.85rem;
-    color: var(--muted);
-}
-
-.group-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.group-table .code {
-    font-family: "Courier New", Courier, monospace;
-    letter-spacing: 2px;
-}
-
-.status {
-    display: inline-block;
-    padding: 0.15rem 0.6rem;
-    font-size: 0.85rem;
-    border-radius: 999px;
-}
-
-.status-registered { background: #e8f7ee; color: #1d6b3d; }
-.status-invited    { background: #efe9fd; color: var(--purple); }
-.status-failed     { background: #fdecef; color: #a1173f; }
-
-/* ------------------------------------------------------------------ Shared bits */
-.page-header h1 {
+.page-header h1,
+.page-intro h1 {
     margin: 0;
+}
+
+.page-intro {
+    margin-bottom: 1.25rem;
 }
 
 .eyebrow {
@@ -354,18 +241,13 @@ fieldset.auth-field {
     font-weight: 600;
     letter-spacing: 0.15em;
     text-transform: uppercase;
-    color: var(--purple);
+    color: var(--red);
 }
 
 .auth-switch {
     margin: 1.25rem 0 0;
     font-size: 0.95rem;
     text-align: center;
-    color: var(--muted);
-}
-
-.auth-switch a {
-    color: var(--purple);
 }
 
 .section-title {
@@ -378,65 +260,17 @@ fieldset.auth-field {
     font-weight: normal;
 }
 
-.link-button.danger {
-    color: #a1173f;
-}
-
-.small-button {
-    padding: 0.35rem 0.9rem;
-    font: inherit;
-    font-size: 0.9rem;
+.count-badge {
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.8rem;
     font-weight: 600;
-    color: #fff;
-    background: var(--purple);
-    border: none;
+    color: #7a5a10;
+    background: var(--gold-tint);
     border-radius: 999px;
-    cursor: pointer;
+    white-space: nowrap;
 }
 
-.small-button:hover {
-    background: #5a2fc4;
-}
-
-/* Updates posted by the host */
-.message {
-    padding: 1rem 0;
-    border-bottom: 1px solid #f0edf7;
-}
-
-.message:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
-}
-
-.message h3,
-.message h4 {
-    margin: 0 0 0.25rem;
-}
-
-.message-body {
-    margin: 0;
-    white-space: pre-line; /* keep the host's line breaks */
-}
-
-.message-time {
-    margin: 0.4rem 0 0;
-    font-size: 0.85rem;
-    color: var(--muted);
-}
-
-.message-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 0.4rem;
-}
-
-.message-footer .message-time {
-    margin: 0;
-}
-
-/* Song lists, used on both the guest and host pages */
 .song-list {
     list-style: none;
     margin: 0;
@@ -448,416 +282,230 @@ fieldset.auth-field {
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid #f0edf7;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
 }
 
 .song-list li:last-child {
     border-bottom: none;
 }
 
-/* ------------------------------------------------------------------ Guest page */
+/* ------------------------------------------------------------------ Song request page */
 .guest-page {
-    max-width: 720px;
+    max-width: 680px;
     margin: 2rem auto;
     padding: 0 1rem;
 }
 
-.guest-page .page-header {
-    margin-bottom: 1.5rem;
-}
-
-.party-info {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-@media (max-width: 520px) {
-    .party-info {
-        grid-template-columns: 1fr;
-    }
-}
-
-.info-item {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1.25rem;
-    color: #fff;
-    background: linear-gradient(135deg, var(--purple), var(--pink));
-    border-radius: 16px;
-}
-
-.info-icon {
-    font-size: 1.75rem;
-}
-
-.info-label {
-    margin: 0;
-    font-size: 0.8rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    opacity: 0.85;
-}
-
-.info-value {
-    margin: 0;
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: #fff;
-}
-
-a.info-value {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.notice {
-    display: flex;
-    gap: 0.75rem;
-    align-items: flex-start;
-    padding: 1rem 1.25rem;
-    margin-bottom: 1.25rem;
-    background: #fff8e1;
-    border: 1px solid #f3d37a;
-    border-radius: 12px;
-    color: #6b4e00;
-}
-
-.notice p {
-    margin: 0;
-}
-
-.song-lists {
-    margin: 1rem 0 1.5rem;
-}
-
-.song-person h3 {
-    margin: 1rem 0 0.25rem;
-    font-size: 1rem;
-}
-
-.song-fieldset {
-    border: none;
-    padding: 0;
-    margin: 0 0 1.25rem;
-}
-
-.song-fieldset legend {
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    padding: 0;
-}
-
 .song-row {
     display: grid;
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: 3fr 2fr auto;
     gap: 0.5rem;
     margin-bottom: 0.5rem;
 }
 
-.song-row input {
-    width: 100%;
-    padding: 0.6rem 0.8rem;
-    font: inherit;
+.remove-row {
+    width: 2.5rem;
+    font-size: 1.3rem;
+    line-height: 1;
+    color: var(--muted);
+    background: none;
     border: 1.5px solid var(--border);
     border-radius: 10px;
+    cursor: pointer;
 }
 
-.song-row input:focus {
-    outline: none;
-    border-color: var(--purple);
-    box-shadow: 0 0 0 3px rgba(108, 60, 224, 0.15);
+.remove-row:hover {
+    color: var(--red);
+    border-color: var(--red);
 }
 
 @media (max-width: 520px) {
     .song-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr auto;
         margin-bottom: 1rem;
+    }
+    .song-row input[name="artist"] {
+        grid-row: 2;
+    }
+    .remove-row {
+        grid-row: 1 / span 2;
+        grid-column: 2;
     }
 }
 
-/* ------------------------------------------------------------------ Host page sections */
-.section-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 1rem 0 0.5rem;
+/* Spotify's suggestions, under the song title box */
+.song-title-box {
+    position: relative;
 }
 
-.section-nav a {
-    padding: 0.35rem 0.9rem;
-    font-size: 0.9rem;
-    color: var(--purple);
-    text-decoration: none;
+.suggestions {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 260px;
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
     background: #fff;
-    border: 1.5px solid #e2d9fb;
-    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-.section-nav a:hover {
-    border-color: var(--purple);
+.suggestions li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.suggestions li:hover,
+.suggestions li.active {
+    background: var(--green-tint);
+}
+
+.suggestions img {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.suggestions span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.suggestions strong,
+.suggestions small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.suggestions small {
+    color: var(--muted);
+}
+
+.host-link {
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+.host-link a {
+    color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ Host page */
+.host-page {
+    max-width: 960px;
+    margin: 2rem auto;
+    padding: 0 1rem;
 }
 
 .host-section {
-    margin-top: 2.5rem;
-    scroll-margin-top: 1rem;
+    margin-top: 2rem;
 }
 
-.host-section h3 {
-    margin-top: 0;
+.share-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
 }
 
-.host-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
-    align-items: start;
+.table-scroll {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 2px 16px rgba(80, 30, 20, 0.08);
 }
 
-@media (max-width: 760px) {
-    .host-columns {
-        grid-template-columns: 1fr;
-    }
+.group-table {
+    width: 100%;
+    border-collapse: collapse;
 }
 
-.added-songs {
-    margin-top: 1rem;
+.group-table th,
+.group-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+}
+
+.group-table th {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.group-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.song-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.spotify-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.spotify-form .show-password {
+    margin: 0;
+}
+
+.spotify-button {
+    padding: 0.5rem 1.2rem;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: #1db954;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.spotify-button:hover {
+    background: #17a34a;
+}
+
+.song-text {
+    margin-bottom: 1rem;
+}
+
+.song-text summary,
+.setup-help summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.song-text textarea {
+    margin-top: 0.5rem;
+    resize: vertical;
+}
+
+.setup-help {
+    margin-top: 1.25rem;
     padding: 0.75rem 1.25rem;
     background: #fff;
     border-radius: 12px;
 }
 
-.added-songs summary {
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--muted);
-}
-
-.added-songs .song-list {
-    margin-top: 0.5rem;
-}
-
-/* ------------------------------------------------------------------ Requests for more people (register page) */
-.extra-request h3 {
-    margin: 0;
-}
-
-.extra-request-panel {
-    margin-top: 1.25rem;
-}
-
-/* ------------------------------------------------------------------ Host header and bell */
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-}
-
-.bell {
-    position: relative;
-    display: inline-flex;
-    padding: 0.4rem;
-    color: var(--ink);
-    border-radius: 999px;
-}
-
-.bell:hover,
-.bell.is-current {
-    color: var(--purple);
-    background: #efe9fd;
-}
-
-/* The red bubble with the number of notifications waiting */
-.bell-count {
-    position: absolute;
-    top: -0.15rem;
-    right: -0.25rem;
-    min-width: 1.25rem;
-    height: 1.25rem;
-    padding: 0 0.3rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1.25rem;
-    text-align: center;
-    color: #fff;
-    background: var(--pink);
-    border: 2px solid var(--bg);
-    border-radius: 999px;
-    box-sizing: content-box;
-}
-
-.back-link {
-    display: inline-block;
-    margin-bottom: 0.25rem;
-    font-size: 0.9rem;
-    color: var(--purple);
-    text-decoration: none;
-}
-
-/* ------------------------------------------------------------------ Host notifications page */
-.notification-card h3 {
-    margin: 0.4rem 0 0.1rem;
-}
-
-.notification-header {
-    margin-bottom: 0.75rem;
-}
-
-.kind-badge {
-    display: inline-block;
-    padding: 0.15rem 0.6rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    border-radius: 999px;
-}
-
-.kind-extraPeople { background: #fdecf3; color: #a1173f; }
-.kind-contact     { background: #efe9fd; color: var(--purple); }
-
-.ask-summary {
-    margin: 0 0 0.5rem;
-}
-
-.message-body.quoted {
-    padding: 0.6rem 0.9rem;
-    margin-bottom: 1rem;
-    background: #faf8ff;
-    border-left: 3px solid #d8cdf7;
-    border-radius: 6px;
-}
-
-.decision-form .auth-field {
-    margin-bottom: 0.75rem;
-}
-
-.decision-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.count-picker {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 600;
-}
-
-.count-picker input {
-    width: 4.5rem;
-    padding: 0.4rem 0.5rem;
-    font: inherit;
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
-}
-
-.small-button.secondary {
-    color: #a1173f;
-    background: #fdecef;
-}
-
-.small-button.secondary:hover {
-    background: #f9d6de;
-}
-
-/* ------------------------------------------------------------------ Host guest list */
-.guest-details summary {
-    cursor: pointer;
-    color: var(--purple);
-}
-
-.guest-list {
-    margin: 0.5rem 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.guest-list li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.3rem 0;
-}
-
-.guest-list li.is-removed > span {
-    color: var(--muted);
-    text-decoration: line-through;
-}
-
-.guest-list li.is-removed .status {
-    text-decoration: none;
-}
-
-/* ------------------------------------------------------------------ Guest page notices */
-.removed-card {
-    border-left: 4px solid #a1173f;
-}
-
-.removed-card p {
-    margin: 0 0 0.5rem;
-}
-
-.notice-removed {
-    background: #f4f1fb;
-    border-color: #d8cdf7;
-    color: var(--ink);
-}
-
-.approved-card {
-    border-left: 4px solid #1d6b3d;
-}
-
-.approved-card p {
-    margin: 0 0 0.5rem;
-}
-
-.approved-section {
-    margin-bottom: 2rem;
-}
-
-.host-reply {
-    margin: 0.5rem 0 0;
-    padding: 0.6rem 0.9rem;
-    background: #f6f2ff;
-    border-radius: 8px;
-    white-space: pre-line;
-}
-
-.short-number {
-    max-width: 8rem;
-}
-
-/* Messages the group has sent to the host */
-.sent-title {
-    margin: 1.75rem 0 0.5rem;
-    font-size: 1.05rem;
-}
-
-.sent-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.sent-list li {
-    padding: 0.85rem 0;
-    border-top: 1px solid #f0edf7;
-}
-
-.sent-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.35rem;
-}
-
-.sent-ask {
-    margin: 0 0 0.25rem;
-    font-weight: 600;
+.setup-help li {
+    margin: 0.5rem 0;
 }
